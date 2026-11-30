@@ -1,5 +1,11 @@
 # YouTube Monitoring Add-on
 
+> **안내 — HACS 통합(`ha_youtube_kit`)으로 이전되었습니다**
+>
+> 이 애드온의 모든 기능은 별도 애드온 없이 동작하는 HACS 통합 **[YouTube Watch Kit (`redchupa/ha_youtube_kit`)](https://github.com/redchupa/ha_youtube_kit)**으로 이전되었습니다.
+> 이 애드온 저장소는 기존 사용자가 문제없이 계속 사용할 수 있도록 공개(Public) 상태로 유지되지만, 앞으로 추가 기능 업데이트나 패치는 진행하지 않습니다.
+> 신규 설치나 HACS 전환을 원하시면 HACS에서 **YouTube Watch Kit**을 검색해 설치해 주세요. 기존 `yt_history.json` 시청 기록도 패널에서 그대로 불러올 수 있습니다.
+
 [English](README.md) | **한국어**
 
 [![Home Assistant에 앱 저장소 추가](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fredchupa%2Fyoutube_monitoring_addon)

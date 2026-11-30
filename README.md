@@ -1,5 +1,11 @@
 # YouTube Monitoring Add-on
 
+> **Notice — Migrated to HACS Integration (`ha_youtube_kit`)**
+>
+> All functionality of this add-on has been migrated to a pure Home Assistant HACS integration: **[YouTube Watch Kit (`redchupa/ha_youtube_kit`)](https://github.com/redchupa/ha_youtube_kit)**.
+> No further feature updates or patches will be released for this add-on. This repository remains public so existing add-on users continue to work without interruption.
+> New users and anyone looking to move to the HACS version can install **YouTube Watch Kit** from HACS (and import their existing `yt_history.json` directly inside the panel).
+
 **English** | [한국어](README.ko.md)
 
 [![Add Repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fredchupa%2Fyoutube_monitoring_addon)
