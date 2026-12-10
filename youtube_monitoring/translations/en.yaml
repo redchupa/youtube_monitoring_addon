@@ -1,0 +1,47 @@
+configuration:
+  cookies_path:
+    name: "[Required] YouTube cookie file path"
+    description: >-
+      Where the YouTube login cookies (cookies.txt) are stored. Keep the default /config/youtube_cookies.txt.
+      Paste new cookies with the 'Update cookies' button in the sidebar web UI; export them from youtube.com with a browser
+      extension such as 'Get cookies.txt LOCALLY' (see the Documentation tab).
+  scan_interval:
+    name: "[Optional] Watch history check interval (seconds, default 60)"
+    description: >-
+      How often to check the watch history (30–300 s). Shorter is faster but sends more requests to YouTube. Keep 60 normally.
+  port:
+    name: "[Advanced] Server port inside the container"
+    description: >-
+      Internal port. Do not change it (8765). Change the port used from outside under Network below.
+  duplicate_minutes:
+    name: "[Optional] Ignore repeats of the same video (minutes, default 5)"
+    description: >-
+      The same video watched again within this many minutes (1–60) is recorded once.
+  fetch_recommended:
+    name: "[Optional] Fetch recommended videos"
+    description: >-
+      Also fetch the YouTube home recommendations for the web UI and sensors. Turn off if you don't need them.
+  scan_interval_recommended:
+    name: "[Optional] Recommendation refresh interval (seconds, default 1800)"
+    description: >-
+      How often to refresh recommendations (60–3600 s). 1800 s = 30 minutes.
+  timezone:
+    name: "[Optional] Time zone"
+    description: >-
+      Used to group the history by day. Examples: Asia/Seoul, America/New_York, Europe/London.
+  notify_cookie_invalid:
+    name: "[Optional] Notify when cookies expire"
+    description: >-
+      Sends an HA notification when the cookies stop working. Recommended.
+  scan_all_channels:
+    name: "[Optional] Merge all channels (main + Brand Accounts)"
+    description: >-
+      Merges history and subscriptions from the main channel and Brand Accounts. Off = only the channel selected when the cookies were exported.
+  web_password:
+    name: "[Optional] Direct access password (network port)"
+    description: >-
+      Password asked when the web UI is opened directly on the network port below (default 28765). At least 8 characters,
+      then restart the app; any user name works. Leave empty to keep direct access off. Direct access is view-only.
+      Watch history is personal data, so use it on your home network or a VPN, not the open internet.
+network:
+  8765/tcp: Web interface (Not required for Ingress, needs the direct access password)
