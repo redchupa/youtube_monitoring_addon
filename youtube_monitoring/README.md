@@ -45,4 +45,4 @@ A standalone Home Assistant Add-on that tracks your YouTube watch history (daily
 
 ## License
 
-[MIT License](../LICENSE)
+[RSAL-1.0](../LICENSE)
