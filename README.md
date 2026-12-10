@@ -293,7 +293,7 @@ Please open an issue at [GitHub Issues](https://github.com/redchupa/youtube_moni
 
 ## License
 
-[MIT License](LICENSE)
+[RSAL-1.0](LICENSE)
 
 ---
 
@@ -317,3 +317,11 @@ If you find this add-on useful, feel free to buy me a coffee!
 ---
 
 **Enjoy your Smart Home!**
+
+<!-- ai-policy:start -->
+## 🛡️ AI use and server protection
+
+This code includes **server-protection logic** (request pacing, delays, cooldowns) so it does not overload YouTube / Google.
+Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
+AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (RSAL-1.0: non-commercial use, server-protection logic must be kept, no AI training).
+<!-- ai-policy:end -->
