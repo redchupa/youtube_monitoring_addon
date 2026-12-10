@@ -124,7 +124,8 @@ scp youtube_cookies.txt root@homeassistant:/config/
 |---|---|---|
 | `cookies_path` | Path to the Netscape cookies file | `/config/youtube_cookies.txt` |
 | `scan_interval` | History/subscription polling interval in seconds (30 to 300) | `60` |
-| `port` | HTTP API server port | `8765` |
+| `port` | HTTP server port inside the container (the published port is set under Network, default `28765`) | `8765` |
+| `web_password` | Password for direct access on the network port (8+ chars). Empty = direct access off | `""` |
 | `duplicate_minutes` | Ignore duplicate detections of the same video within N minutes (1 to 60) | `5` |
 | `fetch_recommended` | Fetch recommended videos from YouTube Home | `true` |
 | `scan_interval_recommended` | Recommended videos refresh interval in seconds (60 to 3600) | `1800` |
@@ -179,7 +180,10 @@ Content-Type: application/json
 
 ```yaml
 rest:
-  - resource: http://localhost:8765/api/history
+  - resource: http://localhost:28765/api/history
+    authentication: basic
+    username: ha
+    password: !secret youtube_monitoring_web_password  # the app's web_password
     scan_interval: 60
     sensor:
       - name: "YouTube Monitoring Monthly Count"

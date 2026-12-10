@@ -1,8 +1,8 @@
 name: "YouTube Monitoring"
-version: "1.5.9"
+version: "1.6.0"
 slug: "youtube_monitoring"
 description: "YouTube cookie-based watch history, subscriptions & recommended videos + MQTT Discovery sensors (auto cookie refresh)."
-url: "http://homeassistant.local:8765"
+url: "https://github.com/redchupa/youtube_monitoring_addon"
 icon: "icon.png"
 logo: "logo.png"
 panel_icon: "mdi:youtube-subscription"
@@ -17,9 +17,9 @@ arch:
 startup: application
 boot: auto
 ports:
-  8765/tcp: 8765
+  8765/tcp: 28765
 ports_description:
-  8765/tcp: "YouTube History API Web Server"
+  8765/tcp: "Web interface (Not required for Ingress)"
 homeassistant_api: true
 ingress: true
 ingress_port: 8765
@@ -39,6 +39,7 @@ options:
   timezone: "Asia/Seoul"
   notify_cookie_invalid: true
   scan_all_channels: true
+  web_password: ""
 schema:
   cookies_path: "str"
   scan_interval: "int(30,300)?"
@@ -49,3 +50,4 @@ schema:
   timezone: "str?"
   notify_cookie_invalid: "bool?"
   scan_all_channels: "bool?"
+  web_password: "password?"

@@ -1,0 +1,42 @@
+name: Release
+
+# Publishes vX.Y.Z automatically when youtube_monitoring/config.yaml's version on main has no
+# release yet, so nobody has to press "Publish release" by hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create release for app version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' youtube_monitoring/config.yaml | head -1)
+          [ -n "$version" ] || { echo "no version in youtube_monitoring/config.yaml"; exit 1; }
+          tag="v${version}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already released"; exit 0
+          fi
+          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          range=${prev:+$prev..}HEAD
+          {
+            echo "## 변경 사항"
+            # Prefer the merged PR's title (written in Korean) over the commit subject.
+            for sha in $(git log --no-merges --format=%H "$range" -- . ':(exclude).github'); do
+              title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" --jq '.[0].title // empty' 2>/dev/null || true)
+              [ -n "$title" ] || title=$(git log -1 --format=%s "$sha")
+              echo "- $title"
+            done
+          } > notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md

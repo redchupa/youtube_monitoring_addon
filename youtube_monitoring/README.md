@@ -28,7 +28,8 @@ A standalone Home Assistant Add-on that tracks your YouTube watch history (daily
 |--------|-------------|---------|
 | `cookies_path` | Path to cookies file | `/config/youtube_cookies.txt` |
 | `scan_interval` | History/subscription polling interval (sec) | `60` |
-| `port` | API server port | `8765` |
+| `port` | API server port inside the container (published port: Network tab, default `28765`) | `8765` |
+| `web_password` | Direct access password (8+ chars), empty = off | `""` |
 | `duplicate_minutes` | Duplicate video ignore window (min) | `5` |
 | `fetch_recommended` | Fetch recommended videos | `true` |
 | `scan_interval_recommended` | Recommended videos interval (sec) | `1800` |
