@@ -91,6 +91,20 @@ _last_subscriptions_fetch: float = 0  # 구독 채널 마지막 fetch (2분 간�
 _last_published_cookies_valid: bool | None = None  # MQTT 중복 발행 방지
 
 REFRESH_COOLDOWN_SEC = 600  # 수동 새로고침 쿨다운 10분
+# 서버 보호 하한값 — 낮추거나 제거하지 마세요 (AGENTS.md, LICENSE 2.2)
+MIN_SCAN_INTERVAL = 30            # 시청 기록 조회 최소 간격(초)
+MIN_RECOMMENDED_INTERVAL = 60     # 추천 영상 조회 최소 간격(초)
+SUBSCRIPTIONS_INTERVAL = 120      # 구독 채널 조회 간격(초, 429 방지)
+REQUEST_GAP_SEC = 2               # 연속 조회 사이 대기(초)
+
+
+def paced_interval(value, minimum: int) -> int:
+    """설정값이 하한보다 작거나 잘못되면 하한을 쓴다."""
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return minimum
+    return max(minimum, value)
 
 # 쿠키 자동 유지
 COOKIE_ROTATE_INTERVAL = 600  # 정상일 때 약 10분마다 쿠키 회전 (브라우저와 비슷한 주기)
@@ -319,7 +333,7 @@ def maintain_cookies() -> None:
         _LOGGER.info("[쿠키] 만료 감지 → 자동 갱신으로 복구 시도")
         result = fetcher.rotate_cookies(force=True)
         if result is not False:
-            time.sleep(2)
+            time.sleep(REQUEST_GAP_SEC)
             fetcher.fetch_history()
             if fetcher.cookies_valid:
                 _LOGGER.info("[쿠키] 자동 복구 성공")
@@ -345,17 +359,17 @@ def fetch_loop() -> None:
         return
 
     opts = load_options()
-    interval = opts.get("scan_interval", 60)
+    interval = paced_interval(opts.get("scan_interval", 60), MIN_SCAN_INTERVAL)
     duplicate_sec = opts.get("duplicate_minutes", 5) * 60
-    recommended_interval = opts.get("scan_interval_recommended", 600)
-    subscriptions_interval = 120  # 구독 채널 2분 간격 (429 방지)
+    recommended_interval = paced_interval(opts.get("scan_interval_recommended", 600), MIN_RECOMMENDED_INTERVAL)
+    subscriptions_interval = SUBSCRIPTIONS_INTERVAL  # 구독 채널 2분 간격 (429 방지)
     fetch_recommended = opts.get("fetch_recommended", True)
 
     while True:
         try:
             now = time.time()
             fetcher.fetch_history()
-            time.sleep(2)  # 요청 간 2초 대기 (429 방지)
+            time.sleep(REQUEST_GAP_SEC)  # 요청 간 2초 대기 (429 방지)
             try:
                 maintain_cookies()
             except Exception as err:
@@ -368,7 +382,7 @@ def fetch_loop() -> None:
                 if sub_data and sub_data.get("channels"):
                     with _subs_lock:
                         update_subscription_changes(sub_data["channels"], fetcher.subscription_channel_keys)
-                time.sleep(2)
+                time.sleep(REQUEST_GAP_SEC)
 
             if fetch_recommended:
                 if now - _last_recommended_fetch >= recommended_interval:
@@ -1614,14 +1628,14 @@ def main() -> None:
     opts = load_options()
     cookies_path = opts.get("cookies_path", "/config/youtube_cookies.txt")
     port = opts.get("port", 8765)
-    interval = opts.get("scan_interval", 60)
+    interval = paced_interval(opts.get("scan_interval", 60), MIN_SCAN_INTERVAL)
     _LOGGER.info("[%s] 설정 로드 완료 | cookies_path=%s | port=%s | scan_interval=%ds", "10%", cookies_path, port, interval)
 
     fetcher = YouTubeHistoryFetcher(cookies_path)
     fetcher.scan_all_channels = bool(opts.get("scan_all_channels", True))
     _LOGGER.info("[%s] 시청 기록 조회 중... (약 1분 소요 됩니다)", "20%")
     fetcher.fetch_history()
-    time.sleep(2)
+    time.sleep(REQUEST_GAP_SEC)
     cookies_ok = fetcher.cookies_valid
     n_history = len(fetcher.history_data or [])
     _LOGGER.info("[%s] 시청 기록 조회 완료 | 쿠키=%s | 최근 %d건", "30%", "유효" if cookies_ok else "무효", n_history)
@@ -1642,7 +1656,7 @@ def main() -> None:
     _LOGGER.info("[%s] 구독 채널 조회 완료 | %d개 채널 반영", "55%", n_subs)
 
     if opts.get("fetch_recommended", True):
-        time.sleep(2)
+        time.sleep(REQUEST_GAP_SEC)
         _LOGGER.info("[%s] 추천 영상 조회 중...", "65%")
         fetcher.fetch_recommended()
         _last_recommended_fetch = time.time()

@@ -29,6 +29,8 @@ from typing import Any
 
 import requests
 
+from .pacing import PacedSession  # server protection — do not remove (AGENTS.md)
+
 _LOGGER = logging.getLogger(__name__)
 
 USER_AGENT = (
@@ -165,7 +167,8 @@ class CookieManager:
             return self._fail(mtime, "Cookies file is empty")
         self._load_error = None
 
-        session = requests.Session()
+        # PacedSession spaces every YouTube request by >= 1 s (server protection, see AGENTS.md).
+        session = PacedSession()
         session.headers = dict(PAGE_HEADERS)  # type: ignore[assignment]  # requests 기본 헤더 미사용 (기존과 동일)
         session.cookies = jar  # type: ignore[assignment]
         self._session, self._jar = session, jar
