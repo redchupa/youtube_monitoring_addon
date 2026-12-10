@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from app import direct_access
 from app.cookie_manager import CookieFileError
 from app.fetcher import YouTubeHistoryFetcher
 from app.history_store import (
@@ -415,6 +416,12 @@ def fetch_loop() -> None:
         time.sleep(interval)
 
 
+# 직접 포트(Ingress 없이 접속) 비밀번호 검사기. main()에서 web_password 옵션으로 만든다.
+_direct_guard = direct_access.DirectAccessGuard("")
+# 직접 포트에서도 비밀번호 없이 열어 두는 경로: 상태 확인, 유저스크립트 실시간 기록(쓰기 전용, 값 검증).
+_DIRECT_OPEN_PATHS = {"/api/health", "/api/ingest"}
+
+
 class YouTubeMonitoringHandler(BaseHTTPRequestHandler):
     """HTTP 요청 핸들러: REST API + 웹 UI."""
 
@@ -439,6 +446,42 @@ class YouTubeMonitoringHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(html.encode("utf-8"))
 
+    def _is_ingress(self) -> bool:
+        """HA Ingress 경유(HA 로그인 완료) 또는 HA 밖 로컬 실행."""
+        if not os.environ.get("SUPERVISOR_TOKEN"):
+            return True
+        return self.client_address[0] == INGRESS_PROXY_IP
+
+    def _direct_access_allowed(self, path: str, write: bool = False) -> bool:
+        """직접 포트 요청 검사. 통과하면 True, 막았으면 응답을 보내고 False.
+
+        직접 포트는 HA 로그인을 거치지 않으므로 web_password(HTTP Basic)가 있어야 열리고,
+        열려도 보기 전용이다(쓰기 요청은 403).
+        """
+        if self._is_ingress() or path in _DIRECT_OPEN_PATHS:
+            return True
+        result = _direct_guard.check(self.client_address[0], self.headers.get("Authorization"))
+        if result == direct_access.DISABLED:
+            if path.startswith("/api/"):
+                self.send_json({"error": "forbidden", "message": "직접 접속이 꺼져 있습니다. HA 웹 UI(Ingress)를 쓰거나 web_password를 정하세요."}, status=403)
+            else:
+                self.send_html(direct_access.DISABLED_PAGE, status=403)
+            return False
+        if result == direct_access.LOCKED:
+            self.send_json({"error": "locked", "message": "비밀번호를 여러 번 틀려 잠시 막혔습니다. 15분 뒤 다시 시도하세요."}, status=429)
+            return False
+        if result != direct_access.OK:
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", direct_access.REALM)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write("Password required.".encode("utf-8"))
+            return False
+        if write:
+            self.send_json({"error": "read_only", "message": "직접 접속은 보기 전용입니다. HA 사이드바에서 하세요."}, status=403)
+            return False
+        return True
+
     def do_OPTIONS(self) -> None:
         """CORS preflight (POST /api/ingest용)."""
         self.send_response(200)
@@ -451,6 +494,8 @@ class YouTubeMonitoringHandler(BaseHTTPRequestHandler):
         """POST /api/ingest, POST /api/refresh/recommended."""
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
+        if not self._direct_access_allowed(path, write=True):
+            return
         if path == "/api/ingest":
             self._handle_ingest()
             return
@@ -465,9 +510,7 @@ class YouTubeMonitoringHandler(BaseHTTPRequestHandler):
 
     def _is_trusted_request(self) -> bool:
         """쿠키 교체는 HA Ingress(로그인된 HA 사용자) 경유만 허용. HA 밖(로컬 실행)은 허용."""
-        if not os.environ.get("SUPERVISOR_TOKEN"):
-            return True
-        return self.client_address[0] == INGRESS_PROXY_IP
+        return self._is_ingress()
 
     def _handle_cookie_upload(self) -> None:
         """웹 UI에서 붙여넣은/선택한 cookies.txt로 쿠키 교체 → 즉시 검증."""
@@ -616,6 +659,8 @@ class YouTubeMonitoringHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         query = parse_qs(parsed.query)
+        if not self._direct_access_allowed(path):
+            return
 
         if path == "/" or path == "/index.html":
             self._serve_ui()
@@ -1564,7 +1609,7 @@ def init_mqtt() -> None:
 
 def main() -> None:
     """진입점: HTTP 서버 시작 + fetch_loop 백그라운드 스레드."""
-    global fetcher, _last_recommended_fetch, _last_subscriptions_fetch, _last_published_cookies_valid
+    global fetcher, _last_recommended_fetch, _last_subscriptions_fetch, _last_published_cookies_valid, _direct_guard
     _LOGGER.info("[%s] YouTube Monitoring Add-on 시작 중...", "0%")
     opts = load_options()
     cookies_path = opts.get("cookies_path", "/config/youtube_cookies.txt")
@@ -1618,6 +1663,14 @@ def main() -> None:
     _LOGGER.info("[%s] 백그라운드 갱신 스레드 시작 (interval=%ds)", "85%", interval)
     thread = threading.Thread(target=fetch_loop, daemon=True)
     thread.start()
+
+    _direct_guard = direct_access.DirectAccessGuard(opts.get("web_password") or "")
+    if _direct_guard.enabled:
+        _LOGGER.info("[직접 접속] 네트워크 포트 직접 접속 켜짐 (비밀번호 필요, 보기 전용)")
+    elif opts.get("web_password"):
+        _LOGGER.warning("[직접 접속] web_password가 8자보다 짧아 직접 접속을 껐습니다")
+    else:
+        _LOGGER.info("[직접 접속] 꺼짐 (web_password를 정하면 켜집니다). 사이드바는 그대로 동작합니다")
 
     server = HTTPServer(("0.0.0.0", port), YouTubeMonitoringHandler)
     _LOGGER.info("[%s] HTTP 서버 대기 중 | port=%s", "95%", port)

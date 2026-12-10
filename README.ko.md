@@ -128,7 +128,8 @@ YouTube Data API v3는 **실제 시청 기록 접근을 완벽하게 제공하�
 |------|------|--------|
 | `cookies_path` | 쿠키 파일 경로 | `/config/youtube_cookies.txt` |
 | `scan_interval` | 시청 기록/구독 갱신 간격(초) | `60` |
-| `port` | API 서버 포트 | `8765` |
+| `port` | 컨테이너 안 서버 포트 (밖에 여는 포트는 구성 → 네트워크, 기본 `28765`) | `8765` |
+| `web_password` | 네트워크 포트 직접 접속 비밀번호 (8자 이상). 비우면 직접 접속 꺼짐 | `""` |
 | `duplicate_minutes` | 같은 영상 재감지 무시(분) | `5` |
 | `fetch_recommended` | 추천 영상 조회 여부 | `true` |
 | `scan_interval_recommended` | 추천 영상 갱신 간격(초) | `1800` |
@@ -182,7 +183,10 @@ Content-Type: application/json
 
 ```yaml
 rest:
-  - resource: http://localhost:8765/api/history
+  - resource: http://localhost:28765/api/history
+    authentication: basic
+    username: ha
+    password: !secret youtube_monitoring_web_password  # 앱 구성의 web_password
     scan_interval: 60
     sensor:
       - name: "YouTube Monitoring 누적"

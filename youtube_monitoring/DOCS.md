@@ -61,7 +61,8 @@
 |------|------|--------|------|
 | cookies_path | str | `/config/youtube_cookies.txt` | 쿠키 파일 경로 |
 | scan_interval | int | 60 | YouTube history 페이지 갱신 간격(초), 30~300. **429 에러 시 120 이상 권장** |
-| port | int | 8765 | API 서버 포트 |
+| port | int | 8765 | 컨테이너 안 서버 포트 (밖에 여는 포트는 네트워크 탭, 기본 28765) |
+| web_password | password | (비움) | 네트워크 포트 직접 접속 비밀번호 (8자 이상). 비우면 직접 접속 꺼짐 |
 | duplicate_minutes | int | 5 | 같은 영상 재감지 시 무시 시간(분), 1~60 |
 | fetch_recommended | bool | true | 추천 영상 조회 여부. 스마트폰 등과 충돌 시 false로 비활성화 |
 | scan_interval_recommended | int | 1800 | 추천 영상 갱신 간격(초), 60~3600. fetch_recommended가 true일 때만 적용 |
@@ -77,7 +78,7 @@
 
 ## API 참조
 
-기본 URL: `http://[HOST]:8765` (에드온 내부) 또는 Ingress URL
+기본 URL: Ingress URL, 또는 네트워크 포트 직접 접속 `http://<HA 주소>:28765` (`web_password` 필요, 아래 [네트워크 포트로 직접 열기](#네트워크-포트로-직접-열기) 참고)
 
 ### GET /api/history
 
@@ -184,7 +185,7 @@
 
 - 본문: `text/plain`(cookies.txt 내용) 또는 `application/json` `{"cookies": "..."}`, 최대 1MB
 - youtube.com / google.com 쿠키만 저장, 로그인 쿠키(SID 등)가 없으면 400
-- **HA Ingress(웹 UI) 경유 요청만 허용**합니다. 8765 포트로 직접 보내면 403 (HA 밖에서 로컬 실행할 때는 허용)
+- **HA Ingress(웹 UI) 경유 요청만 허용**합니다. 네트워크 포트로 직접 보내면 403 (HA 밖에서 로컬 실행할 때는 허용)
 
 ```json
 { "status": "ok", "cookie_count": 18, "cookies_valid": true, "message": "새 쿠키가 적용됐습니다. 이제 자동으로 갱신됩니다." }
@@ -261,6 +262,22 @@ Ingress 토큰은 **설정** → **애드온** → YouTube Monitoring → **웹 
 
 ---
 
+## 네트워크 포트로 직접 열기
+
+관리자가 아닌 가족 계정이나 다른 기기에서 사이드바 없이 보고 싶을 때 씁니다.
+
+1. 앱 **구성**에서 `web_password`(외부 접속 비밀번호)를 8자 이상으로 정하고 저장합니다.
+2. **구성 → 네트워크**의 포트를 확인합니다. 기본값은 **28765**입니다(1.5.x까지는 8765였는데, motionEye 등 다른 앱과 겹치는 일이 있어 바꿨습니다). 칸을 비우면 포트가 닫힙니다.
+3. 앱을 다시 시작한 뒤 `http://<HA 주소>:28765` 를 엽니다. 브라우저 로그인 창에서 아이디는 아무거나, 비밀번호는 1번 값을 넣습니다.
+
+- 이 포트는 HA 로그인을 거치지 않으므로, 비밀번호를 비워두면 직접 접속은 꺼져 있습니다(안내 페이지만 표시).
+- 직접 접속은 **보기 전용**입니다. 쿠키 교체와 추천 새로고침은 사이드바에서 하세요.
+- `/api/health`와 `/api/ingest`(유저스크립트 실시간 기록)는 예전처럼 비밀번호 없이 받습니다.
+- 같은 주소에서 비밀번호를 10번 틀리면 15분 동안 막습니다.
+- 시청 기록은 개인정보입니다. 공유기 포트포워딩으로 인터넷에 그대로 열지 말고, 밖에서는 VPN이나 HTTPS 리버스 프록시를 거치세요.
+
+---
+
 ## REST 센서 연동
 
 Home Assistant에서 REST 센서로 월별 통계를 가져올 수 있습니다.
@@ -268,7 +285,10 @@ Home Assistant에서 REST 센서로 월별 통계를 가져올 수 있습니다.
 ```yaml
 # configuration.yaml
 rest:
-  - resource: http://localhost:8765/api/history
+  - resource: http://localhost:28765/api/history
+    authentication: basic
+    username: ha
+    password: !secret youtube_monitoring_web_password  # 앱 구성의 web_password
     scan_interval: 60
     sensor:
       - name: "YouTube Monitoring 누적"
