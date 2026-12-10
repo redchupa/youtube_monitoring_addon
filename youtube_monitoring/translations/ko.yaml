@@ -1,0 +1,48 @@
+configuration:
+  cookies_path:
+    name: "[필수] YouTube 쿠키 파일 위치"
+    description: >-
+      YouTube 로그인 쿠키(cookies.txt)를 저장할 파일 경로입니다. 보통은 기본값 /config/youtube_cookies.txt 그대로 두세요.
+      쿠키는 사이드바 웹 UI의 '쿠키 업데이트' 버튼으로 붙여넣으면 이 위치에 저장됩니다.
+      cookies.txt는 PC 브라우저 확장 'Get cookies.txt LOCALLY' 등으로 youtube.com에서 내보냅니다(자세한 순서는 문서 탭).
+  scan_interval:
+    name: "[선택] 시청 기록 확인 간격 (초 · 기본 60)"
+    description: >-
+      YouTube 시청 기록을 몇 초마다 확인할지 정합니다(30~300초). 짧을수록 빨리 반영되지만 YouTube 요청이 늘어납니다. 보통 60 그대로 두세요.
+  port:
+    name: "[고급] 컨테이너 안 서버 포트"
+    description: >-
+      앱 내부에서 쓰는 포트입니다. 바꾸지 마세요(8765). 밖에서 접속하는 포트는 아래 '네트워크' 칸에서 바꿉니다.
+  duplicate_minutes:
+    name: "[선택] 같은 영상 중복 기록 방지 (분 · 기본 5)"
+    description: >-
+      같은 영상을 이 시간(1~60분) 안에 다시 보면 한 번만 기록합니다. 예: 5로 두면 5분 안에 다시 연 같은 영상은 기록하지 않습니다.
+  fetch_recommended:
+    name: "[선택] 추천 영상 가져오기"
+    description: >-
+      YouTube 홈의 추천 영상 목록도 가져와 웹 UI와 센서에 보여 줍니다. 필요 없으면 끄세요(요청이 줄어듭니다).
+  scan_interval_recommended:
+    name: "[선택] 추천 영상 갱신 간격 (초 · 기본 1800)"
+    description: >-
+      추천 영상을 몇 초마다 새로 가져올지 정합니다(60~3600초). 기본 1800초 = 30분.
+  timezone:
+    name: "[선택] 시간대"
+    description: >-
+      날짜별 시청 기록을 나눌 때 쓰는 시간대입니다. 한국이면 Asia/Seoul 그대로 두세요. 예: America/New_York, Europe/London.
+  notify_cookie_invalid:
+    name: "[선택] 쿠키 만료 알림"
+    description: >-
+      쿠키가 만료되어 시청 기록을 못 읽으면 HA 알림으로 알려 줍니다. 켜 두는 것을 권장합니다.
+  scan_all_channels:
+    name: "[선택] 모든 채널 합쳐서 수집 (본채널 + 브랜드 채널)"
+    description: >-
+      켜면 계정의 본채널과 브랜드 채널의 시청 기록·구독을 합쳐서 모읍니다. 끄면 쿠키를 내보낼 때 선택돼 있던 채널만 봅니다.
+      브랜드 채널을 안 쓰면 어느 쪽이든 같습니다.
+  web_password:
+    name: "[선택] 외부 접속 비밀번호 (네트워크 포트용)"
+    description: >-
+      아래 네트워크 포트(기본 28765)로 사이드바 없이 바로 열 때 묻는 비밀번호입니다. 8자 이상으로 정하고 앱을 다시 시작하세요.
+      브라우저 로그인 창에서 아이디는 아무거나, 비밀번호만 맞으면 됩니다. 비워 두면 직접 접속은 꺼지고 사이드바만 동작합니다.
+      직접 접속은 보기 전용입니다. 시청 기록은 개인정보이니 인터넷에 그대로 열지 말고 집 안 네트워크나 VPN에서만 쓰세요.
+network:
+  8765/tcp: 웹 UI 직접 접속 (Ingress에는 필요 없음 · 외부 접속 비밀번호 필요)

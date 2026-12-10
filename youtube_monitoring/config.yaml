@@ -1,5 +1,5 @@
 name: "YouTube Monitoring"
-version: "1.6.0"
+version: "1.6.1"
 slug: "youtube_monitoring"
 description: "YouTube cookie-based watch history, subscriptions & recommended videos + MQTT Discovery sensors (auto cookie refresh)."
 url: "https://github.com/redchupa/youtube_monitoring_addon"
