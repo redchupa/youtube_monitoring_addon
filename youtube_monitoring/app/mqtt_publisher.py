@@ -29,12 +29,17 @@ _LOGGER = logging.getLogger(__name__)
 DISCOVERY_PREFIX = "homeassistant"
 NODE_ID = "youtube_monitoring"
 
+# 애드온 버전. config.yaml 과 같게 유지 (tests/test_device_info.py 가 확인). 기기의 소프트웨어 버전으로 보임
+ADDON_VERSION = "1.6.3"
+
+# 기기 정보: 제조사 = 프로젝트 이름, 모델 = Service, 버전 = 애드온 버전 (후원 안내는 README에만).
+# 식별자는 예전과 같아서 HA가 새 기기를 만들지 않고 기존 기기의 정보만 바꾼다.
 _DEVICE = {
     "identifiers": [NODE_ID],
     "name": "YouTube Monitoring",
-    "manufacturer": "우*만",
-    "model": "토스 1000-1261-7813",
-    "sw_version": "커피 한잔은 사랑입니다",
+    "manufacturer": "YouTube Monitoring",
+    "model": "Service",
+    "sw_version": ADDON_VERSION,
 }
 
 
